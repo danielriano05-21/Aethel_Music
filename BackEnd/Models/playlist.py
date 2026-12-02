@@ -7,6 +7,7 @@ from sqlalchemy import (
     Column,
     Integer,
     String,
+    LargeBinary,
     DateTime,
     ForeignKey,
     UniqueConstraint
@@ -39,6 +40,16 @@ class Playlist(Base):
     nombre = Column(
         String(150),
         nullable=False
+    )
+
+    portada_datos = Column(
+        LargeBinary,
+        nullable=True
+    )
+
+    portada_tipo = Column(
+        String(80),
+        nullable=True
     )
 
     fecha_creacion = Column(

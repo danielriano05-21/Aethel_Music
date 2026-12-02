@@ -1,11 +1,8 @@
 -- ============================================================
 -- AETHEL MUSIC
--- ESQUEMA CANONICO PARA INSTALACIONES NUEVAS.
--- PostgreSQL
--- ============================================================
--- IMPORTANTE:
--- RECONSTRUCCION DESTRUCTIVA.
--- ELIMINA LAS TABLAS EXISTENTES Y SUS DATOS.
+-- ESQUEMA CANONICO E IDEMPOTENTE DE AETHEL MUSIC.
+-- PostgreSQL. Puede ejecutarse para crear o actualizar el esquema
+-- sin borrar tablas ni datos existentes.
 -- ============================================================
 
 BEGIN;
@@ -18,25 +15,15 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 
 -- ============================================================
--- 2. ELIMINACION DE TABLAS
+-- 2. TABLAS
+-- Las tablas existentes se conservan; las faltantes se crean.
 -- ============================================================
-
-DROP TABLE IF EXISTS pad CASCADE;
-DROP TABLE IF EXISTS favorito CASCADE;
-DROP TABLE IF EXISTS playlist_pista CASCADE;
-DROP TABLE IF EXISTS grabacion CASCADE;
-DROP TABLE IF EXISTS efecto CASCADE;
-DROP TABLE IF EXISTS pista CASCADE;
-DROP TABLE IF EXISTS playlist CASCADE;
-DROP TABLE IF EXISTS configuracion CASCADE;
-DROP TABLE IF EXISTS usuario CASCADE;
-
 
 -- ============================================================
 -- 3. USUARIO
 -- ============================================================
 
-CREATE TABLE usuario (
+CREATE TABLE IF NOT EXISTS usuario (
 
     id_usuario INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -78,7 +65,7 @@ CREATE TABLE usuario (
 -- 4. CONFIGURACION
 -- ============================================================
 
-CREATE TABLE configuracion (
+CREATE TABLE IF NOT EXISTS configuracion (
 
     id_configuracion INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -110,7 +97,7 @@ CREATE TABLE configuracion (
 -- 5. PISTA
 -- ============================================================
 
-CREATE TABLE pista (
+CREATE TABLE IF NOT EXISTS pista (
 
     id_pista INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -161,13 +148,17 @@ CREATE TABLE pista (
 -- 6. PLAYLIST
 -- ============================================================
 
-CREATE TABLE playlist (
+CREATE TABLE IF NOT EXISTS playlist (
 
     id_playlist INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
     fk_id_usuario INTEGER NOT NULL,
 
     nombre VARCHAR(150) NOT NULL,
+
+    portada_datos BYTEA,
+
+    portada_tipo VARCHAR(80),
 
     fecha_creacion TIMESTAMPTZ
         NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -187,12 +178,19 @@ CREATE TABLE playlist (
         CHECK (TRIM(nombre) <> '')
 );
 
+-- Conserva las playlists existentes y añade su portada al esquema.
+ALTER TABLE playlist
+    ADD COLUMN IF NOT EXISTS portada_datos BYTEA;
+
+ALTER TABLE playlist
+    ADD COLUMN IF NOT EXISTS portada_tipo VARCHAR(80);
+
 
 -- ============================================================
 -- 7. PLAYLIST_PISTA
 -- ============================================================
 
-CREATE TABLE playlist_pista (
+CREATE TABLE IF NOT EXISTS playlist_pista (
 
     id_playlist_pista INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -232,7 +230,7 @@ CREATE TABLE playlist_pista (
 -- 8. FAVORITO
 -- ============================================================
 
-CREATE TABLE favorito (
+CREATE TABLE IF NOT EXISTS favorito (
 
     id_favorito INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -257,7 +255,7 @@ CREATE TABLE favorito (
 -- 9. GRABACION
 -- ============================================================
 
-CREATE TABLE grabacion (
+CREATE TABLE IF NOT EXISTS grabacion (
 
     id_grabacion INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -297,7 +295,7 @@ CREATE TABLE grabacion (
 -- 10. EFECTO
 -- ============================================================
 
-CREATE TABLE efecto (
+CREATE TABLE IF NOT EXISTS efecto (
 
     id_efecto INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -326,7 +324,7 @@ CREATE TABLE efecto (
 -- Cada usuario tiene seis posiciones independientes por deck.
 -- ============================================================
 
-CREATE TABLE pad (
+CREATE TABLE IF NOT EXISTS pad (
 
     id_pad INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 
@@ -371,7 +369,7 @@ CREATE TABLE pad (
 -- USUARIO
 -- ------------------------------------------------------------
 
-CREATE INDEX idx_usuario_rol
+CREATE INDEX IF NOT EXISTS idx_usuario_rol
     ON usuario(rol_usuario);
 
 
@@ -382,13 +380,13 @@ CREATE INDEX idx_usuario_rol
 -- Consulta de pistas pertenecientes a un usuario,
 -- ordenadas por título e identificador.
 
-CREATE INDEX idx_pista_usuario_titulo_id
+CREATE INDEX IF NOT EXISTS idx_pista_usuario_titulo_id
     ON pista(fk_id_usuario, titulo, id_pista);
 
 
 -- Consulta de pistas por usuario y fecha de carga.
 
-CREATE INDEX idx_pista_usuario_fecha
+CREATE INDEX IF NOT EXISTS idx_pista_usuario_fecha
     ON pista(fk_id_usuario, fecha_carga DESC);
 
 
@@ -408,7 +406,7 @@ CREATE INDEX idx_pista_usuario_fecha
 -- Consultas de pistas asociadas a una pista específica.
 -- Facilita búsquedas inversas y validaciones de FK.
 
-CREATE INDEX idx_playlist_pista_pista_usuario
+CREATE INDEX IF NOT EXISTS idx_playlist_pista_pista_usuario
     ON playlist_pista(fk_id_pista, fk_id_usuario);
 
 
@@ -425,7 +423,7 @@ CREATE INDEX idx_playlist_pista_pista_usuario
 -- GRABACION
 -- ------------------------------------------------------------
 
-CREATE INDEX idx_grabacion_usuario_fecha
+CREATE INDEX IF NOT EXISTS idx_grabacion_usuario_fecha
     ON grabacion(fk_id_usuario, fecha_creacion DESC);
 
 
@@ -433,7 +431,7 @@ CREATE INDEX idx_grabacion_usuario_fecha
 -- EFECTO
 -- ------------------------------------------------------------
 
-CREATE INDEX idx_efecto_usuario_fecha
+CREATE INDEX IF NOT EXISTS idx_efecto_usuario_fecha
     ON efecto(fk_id_usuario, fecha_carga DESC);
 
 
@@ -444,7 +442,7 @@ CREATE INDEX idx_efecto_usuario_fecha
 -- La restricción UNIQUE (fk_id_usuario, deck, numero_pad)
 -- ya crea un índice para los pads de cada usuario.
 
-CREATE INDEX idx_pad_efecto_usuario
+CREATE INDEX IF NOT EXISTS idx_pad_efecto_usuario
     ON pad(fk_id_efecto, fk_id_usuario);
 
 

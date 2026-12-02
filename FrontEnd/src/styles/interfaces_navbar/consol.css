@@ -1306,30 +1306,7 @@
     }
 }
 
-@media (max-width: 700px) {
-    .consol-container {
-        grid-template-columns: 1fr;
-    }
 
-    .consol-playlist {
-        display: none;
-    }
-
-    .decks-container {
-        grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
-        gap: 4px;
-        padding: 4px;
-    }
-
-    .mixer {
-        height: 75%;
-    }
-
-    .vinyl {
-        width: min(19vh, 130px);
-        height: min(19vh, 130px);
-    }
-}
 .deck-heading {
     display: flex;
     flex-direction: column;
@@ -1892,23 +1869,61 @@
     box-shadow: 0 0 8px rgba(205, 147, 252, 0.35);
 }
 
-@media (max-width: 700px) {
+
+
+
+
+
+
+/* Small-screen console: each deck gets usable width and the mixer remains reachable. */
+@media (max-width: 900px) {
+    .consol-container {
+        grid-template-columns: 240px minmax(0, 1fr);
+    }
+
     .decks-container {
-        grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
+        padding-inline: 8px;
+        gap: 5px;
     }
 
-    .mixer {
-        max-width: 128px;
-        min-height: 170px;
-        padding: 13px 9px;
-        gap: 9px;
-    }
-
-    .crossfader-control {
-        width: 82px;
+    .deck-choose-song {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        padding-inline: 9px;
     }
 }
 
 
 
+@media (max-width: 380px) {
+    .decks-container {
+        padding-inline: 7px;
+    }
 
+    .decks-container > .deck {
+        min-height: 365px;
+        padding-inline: 9px;
+    }
+
+    .deck-song {
+        font-size: calc(11px * var(--cfg-text-scale, 1));
+    }
+
+    .vinyl {
+        width: min(38vw, 150px, 22vh);
+        height: min(38vw, 150px, 22vh);
+        min-width: 112px;
+        min-height: 112px;
+    }
+
+    .mixer {
+        padding-inline: 10px;
+        gap: 12px;
+    }
+
+    .mixer-pad-levels {
+        gap: 8px;
+    }
+}

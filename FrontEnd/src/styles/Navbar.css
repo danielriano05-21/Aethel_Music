@@ -395,3 +395,109 @@
 }
 
 
+
+
+@media (max-width: 520px) {
+    .navbar {
+        gap: 8px;
+        padding-inline: 10px;
+    }
+
+    .navbar-logo,
+    .navbar-logo .logo-navbar {
+        width: 38px;
+        height: 38px;
+        max-width: 38px;
+        max-height: 38px;
+    }
+
+    .navbar-search {
+        position: relative;
+        top: auto;
+        left: auto;
+        flex: 0 0 40px;
+        transform: none;
+    }
+
+    .navbar-search-toggle {
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .navbar-search-popover {
+        left: 50%;
+        width: min(430px, calc(100vw - 20px));
+        max-height: min(70dvh, 520px);
+    }
+
+    .navbar-buttons {
+        gap: 3px;
+        flex: 0 0 auto;
+    }
+
+    .navbar-buttons .nav-button {
+        width: 36px;
+        height: 38px;
+        flex: 0 0 36px;
+    }
+
+    .navbar-buttons .nav-button img {
+        width: 19px;
+        height: 19px;
+    }
+}
+
+@media (max-width: 360px) {
+    .navbar {
+        gap: 5px;
+        padding-inline: 7px;
+    }
+
+    .navbar-logo,
+    .navbar-logo .logo-navbar {
+        width: 32px;
+        height: 32px;
+        max-width: 32px;
+        max-height: 32px;
+    }
+
+    .navbar-search {
+        flex-basis: 36px;
+    }
+
+    .navbar-search-toggle {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+    }
+
+    .navbar-buttons {
+        gap: 1px;
+    }
+
+    .navbar-buttons .nav-button {
+        width: 32px;
+        height: 36px;
+        flex-basis: 32px;
+    }
+
+    .navbar-buttons .nav-button img {
+        width: 17px;
+        height: 17px;
+    }
+}
+
+
+@media (max-width: 520px) {
+    .navbar-search-popover {
+        position: fixed;
+        top: calc(70px + env(safe-area-inset-top, 0px) + 8px);
+        left: 50vw;
+        width: min(430px, calc(100vw - 20px));
+        max-height: min(70dvh, 520px);
+        transform: translateX(-50%);
+    }
+}

@@ -48,6 +48,20 @@ export const api = {
     playlists: () => request("/api/playlists/"),
     playlistTracks: (playlistId) => request(`/api/playlists/${playlistId}/pistas`),
     createPlaylist: (nombre) => request("/api/playlists/", json("POST", { nombre })),
+    uploadPlaylistCover: (playlistId, file) => {
+        const form = new FormData(); form.append("archivo", file);
+        return request(`/api/playlists/${encodeURIComponent(playlistId)}/portada`, { method: "POST", body: form });
+    },
+    deletePlaylistCover: (playlistId) => request(`/api/playlists/${encodeURIComponent(playlistId)}/portada`, { method: "DELETE" }),
+    playlistCoverUrl: async (playlistId) => {
+        const token = localStorage.getItem("aethel_access_token") || localStorage.getItem("token");
+        const response = await fetch(`${API_URL}/api/playlists/${encodeURIComponent(playlistId)}/portada`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+        if (response.status === 404) return "";
+        if (!response.ok) throw new Error("No se pudo cargar la portada del álbum.");
+        return URL.createObjectURL(await response.blob());
+    },
     updatePlaylist: (id, nombre) => request(`/api/playlists/${id}`, json("PUT", { nombre })),
     deletePlaylist: (id) => request(`/api/playlists/${id}`, { method: "DELETE" }),
     importTrack: (file) => {

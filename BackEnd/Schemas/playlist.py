@@ -37,6 +37,7 @@ class PlaylistResponse(BaseModel):
     id_playlist: int
     fk_id_usuario: int
     nombre: str
+    portada_tipo: Optional[str] = None
     fecha_creacion: datetime
 
     model_config = ConfigDict(

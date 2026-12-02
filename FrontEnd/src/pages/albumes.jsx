@@ -109,18 +109,10 @@ const readPersistedAlbumCovers = async () => {
 };
 
 const persistAlbumCover = async (id, texture) => {
-    try {
-        await writeCoverToDatabase(id, texture);
-        return;
-    } catch (databaseError) {
-        try {
-            const covers = readLocalMap(STORAGE_KEYS.albumCovers);
-            covers[String(id)] = texture;
-            localStorage.setItem(STORAGE_KEYS.albumCovers, JSON.stringify(covers));
-        } catch {
-            throw databaseError;
-        }
-    }
+    const response = await fetch(texture);
+    const blob = await response.blob();
+    const extension = blob.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+    await api.uploadPlaylistCover(id, new File([blob], `portada.${extension}`, { type: blob.type || "image/png" }));
 };
 
 const removePersistedAlbumCover = async (id) => {
@@ -268,12 +260,25 @@ function Albumes() {
                         if (Array.isArray(localTracks)) songCount = localTracks.length;
                     }
 
+                    let coverUrl = "";
+                    try {
+                        if (album.portada_tipo) {
+                            coverUrl = await api.playlistCoverUrl(id);
+                        } else if (savedCovers[String(id)]) {
+                            await persistAlbumCover(id, savedCovers[String(id)]);
+                            coverUrl = await api.playlistCoverUrl(id);
+                        }
+                    } catch (error) {
+                        console.warn("No se pudo cargar la portada del álbum:", error);
+                        coverUrl = savedCovers[String(id)] || "";
+                    }
+
                     return {
                         id,
                         name: album.nombre ?? album.name ?? "Sin nombre",
                         description: album.descripcion || "Playlist personal",
                         songs: songCount,
-                        texture: savedCovers[String(id)] || album.portada || albumTexture
+                        texture: coverUrl || albumTexture
                     };
                 })
             );
@@ -663,6 +668,7 @@ function Albumes() {
         if (updatedAlbum.texture && updatedAlbum.texture !== albumTexture) {
             await persistAlbumCover(updatedAlbum.id, updatedAlbum.texture);
         } else {
+            await api.deletePlaylistCover(updatedAlbum.id);
             await removePersistedAlbumCover(updatedAlbum.id);
         }
 

@@ -2438,3 +2438,44 @@
     .album-config-modal .album-save-group { width: 100%; margin-left: 0; }
     .album-config-modal .album-save-group button { flex: 1; }
 }
+
+
+/* Keep album dialogs and floating menus inside the available viewport. */
+.album-modal-backdrop,
+.favorites-modal-backdrop {
+    padding: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.album-modal-card {
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+}
+
+.album-create-modal,
+.album-config-modal {
+    max-height: calc(100dvh - 24px);
+}
+
+.favorites-modal {
+    width: min(650px, 100%);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.upload-playlist-menu {
+    max-height: min(70dvh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 750px) {
+    .upload-playlist-menu {
+        right: 0;
+        left: 0;
+        width: 100%;
+        max-width: 100%;
+    }
+}
