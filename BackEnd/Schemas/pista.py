@@ -64,6 +64,7 @@ class PistaResponse(BaseModel):
 
     ruta_archivo: str
     ruta_portada: Optional[str] = None
+    portada_tipo: Optional[str] = None
 
     formato: str
     fecha_carga: datetime

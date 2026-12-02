@@ -21,7 +21,7 @@ export function useLibrary() {
                 duration: Number(track.duracion) || 0,
                 format: track.formato,
                 path: track.ruta_archivo,
-                hasCover: Boolean(track.ruta_portada),
+                hasCover: Boolean(track.portada_tipo || track.ruta_portada),
                 audioUrl: ""
             })));
             setLibraryError("");

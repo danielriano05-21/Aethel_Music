@@ -3,7 +3,8 @@
 # MODEL: USUARIO
 # ============================================================
 
-from sqlalchemy import Column, Integer, String, DateTime, Text, text
+from sqlalchemy import Column, Integer, String, DateTime, Text, LargeBinary, text
+from sqlalchemy.orm import deferred
 from sqlalchemy.sql import func
 
 from db.database import Base
@@ -61,6 +62,16 @@ class Usuario(Base):
 
     ruta_foto_perfil = Column(
         Text,
+        nullable=True
+    )
+
+    foto_perfil_datos = deferred(Column(
+        LargeBinary,
+        nullable=True
+    ))
+
+    foto_perfil_tipo = Column(
+        String(80),
         nullable=True
     )
 

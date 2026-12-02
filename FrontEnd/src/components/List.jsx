@@ -286,7 +286,7 @@ function List({
                         id: trackId,
                         title: track.title ?? track.titulo,
                         artist: track.artist ?? track.artista ?? "Artista desconocido",
-                        hasCover: Boolean(track.ruta_portada)
+                        hasCover: Boolean(track.portada_tipo || track.ruta_portada)
                     };
                 }
                 return null;

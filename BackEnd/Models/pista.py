@@ -9,12 +9,14 @@ from sqlalchemy import (
     String,
     Numeric,
     Text,
+    LargeBinary,
     DateTime,
     ForeignKey,
     UniqueConstraint
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func, text
+from sqlalchemy.orm import deferred
 
 from db.database import Base
 
@@ -68,6 +70,16 @@ class Pista(Base):
 
     ruta_portada = Column(
         Text,
+        nullable=True
+    )
+
+    portada_datos = deferred(Column(
+        LargeBinary,
+        nullable=True
+    ))
+
+    portada_tipo = Column(
+        String(80),
         nullable=True
     )
 

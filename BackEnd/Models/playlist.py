@@ -13,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint
 )
 from sqlalchemy.sql import func
+from sqlalchemy.orm import deferred
 
 from db.database import Base
 
@@ -42,10 +43,10 @@ class Playlist(Base):
         nullable=False
     )
 
-    portada_datos = Column(
+    portada_datos = deferred(Column(
         LargeBinary,
         nullable=True
-    )
+    ))
 
     portada_tipo = Column(
         String(80),

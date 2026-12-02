@@ -9,17 +9,13 @@ from Services.usuario_service import (
     obtener_usuario_por_id,
     obtener_usuario_por_correo,
     actualizar_usuario,
-    actualizar_ruta_foto_perfil,
-    eliminar_ruta_foto_perfil,
+    actualizar_foto_perfil,
+    eliminar_foto_perfil,
     eliminar_usuario
 )
 
-from Utils.file_manager import (
-    guardar_portada,
-    eliminar_archivo
-)
-
-from Utils.audio_validator import validar_imagen
+from Utils.file_manager import eliminar_archivo
+from Utils.image_storage import leer_imagen_cargada
 
 
 logger = logging.getLogger(__name__)
@@ -168,105 +164,36 @@ def actualizar_foto_perfil_controller(
     archivo: UploadFile,
     id_usuario_autenticado: int
 ):
-
     if id_usuario != id_usuario_autenticado:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No autorizado para actualizar esta fotografía"
         )
 
-    usuario = obtener_usuario_por_id(
-        db,
-        id_usuario
-    )
-
+    usuario = obtener_usuario_por_id(db, id_usuario)
     if usuario is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Usuario no encontrado"
-        )
-
-    nueva_ruta = None
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
 
     try:
-
-        validar_imagen(
-            archivo
-        )
-
-        nueva_ruta = guardar_portada(
-            archivo
-        )
-
-        ruta_anterior = actualizar_ruta_foto_perfil(
-            db,
-            usuario,
-            nueva_ruta
-        )
-
+        datos_imagen, tipo_imagen = leer_imagen_cargada(archivo)
+        ruta_anterior = actualizar_foto_perfil(db, usuario, datos_imagen, tipo_imagen)
         if ruta_anterior:
-
             try:
-
-                eliminar_archivo(
-                    ruta_anterior
-                )
-
+                eliminar_archivo(ruta_anterior)
             except Exception:
-
-                logger.warning(
-                    "No fue posible eliminar la fotografía "
-                    "anterior del usuario %s",
-                    id_usuario
-                )
+                logger.warning("No fue posible eliminar la fotografía anterior del usuario %s", id_usuario)
 
         return {
             "mensaje": "Fotografía de perfil actualizada correctamente",
-            "ruta_foto_perfil": usuario.ruta_foto_perfil
+            "ruta_foto_perfil": usuario.ruta_foto_perfil,
+            "foto_perfil_tipo": usuario.foto_perfil_tipo
         }
-
     except ValueError as error:
-
-        if nueva_ruta:
-
-            try:
-                eliminar_archivo(
-                    nueva_ruta
-                )
-
-            except Exception:
-                logger.warning(
-                    "No fue posible limpiar el archivo "
-                    "de fotografía rechazado"
-                )
-
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(error)
-        )
-
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
     except HTTPException:
         raise
-
     except Exception:
-
-        logger.exception(
-            "Error al actualizar la fotografía de perfil"
-        )
-
-        if nueva_ruta:
-
-            try:
-                eliminar_archivo(
-                    nueva_ruta
-                )
-
-            except Exception:
-                logger.warning(
-                    "No fue posible limpiar el archivo "
-                    "tras un error de carga"
-                )
-
+        logger.exception("Error al actualizar la fotografía de perfil")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error al actualizar la fotografía de perfil"
@@ -302,7 +229,7 @@ def eliminar_foto_perfil_controller(
 
     try:
 
-        ruta_anterior = eliminar_ruta_foto_perfil(
+        ruta_anterior = eliminar_foto_perfil(
             db,
             usuario
         )

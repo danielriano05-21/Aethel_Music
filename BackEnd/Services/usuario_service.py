@@ -113,17 +113,20 @@ def actualizar_usuario(
 # UPDATE PROFILE PHOTO PATH
 # =============================================================
 
-def actualizar_ruta_foto_perfil(
+def actualizar_foto_perfil(
     db: Session,
     usuario: Usuario,
-    nueva_ruta: str
+    datos: bytes,
+    tipo: str
 ) -> str | None:
 
     ruta_foto_anterior = usuario.ruta_foto_perfil
 
     try:
 
-        usuario.ruta_foto_perfil = nueva_ruta
+        usuario.foto_perfil_datos = datos
+        usuario.foto_perfil_tipo = tipo
+        usuario.ruta_foto_perfil = None
 
         db.commit()
         db.refresh(usuario)
@@ -139,19 +142,21 @@ def actualizar_ruta_foto_perfil(
 # REMOVE PROFILE PHOTO REFERENCE
 # =============================================================
 
-def eliminar_ruta_foto_perfil(
+def eliminar_foto_perfil(
     db: Session,
     usuario: Usuario
 ) -> str | None:
 
     ruta_foto_anterior = usuario.ruta_foto_perfil
 
-    if ruta_foto_anterior is None:
+    if ruta_foto_anterior is None and usuario.foto_perfil_datos is None:
         return None
 
     try:
 
         usuario.ruta_foto_perfil = None
+        usuario.foto_perfil_datos = None
+        usuario.foto_perfil_tipo = None
 
         db.commit()
         db.refresh(usuario)

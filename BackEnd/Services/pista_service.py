@@ -223,7 +223,8 @@ def registrar_pista(
     datos: PistaCreate,
     id_usuario: int,
     ruta_archivo: str,
-    ruta_portada: str | None = None
+    portada_datos: bytes | None = None,
+    portada_tipo: str | None = None
 ) -> Pista:
 
     nueva_pista = Pista(
@@ -233,7 +234,8 @@ def registrar_pista(
         duracion=datos.duracion,
         formato=datos.formato,
         ruta_archivo=ruta_archivo,
-        ruta_portada=ruta_portada
+        portada_datos=portada_datos,
+        portada_tipo=portada_tipo
     )
 
     try:

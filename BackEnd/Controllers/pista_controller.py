@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from Core.config import settings
+
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
@@ -16,13 +18,11 @@ from Services.pista_service import (
 
 from Schemas.pista import PistaCreate
 
-from Utils.file_manager import (
-    guardar_pista,
-    guardar_portada_embebida,
-    eliminar_archivo
-)
+from Utils.file_manager import guardar_pista, eliminar_archivo
+from Utils.image_storage import tipo_mime_por_extension
 
-from Utils.audio_validator import validar_audio
+
+
 
 
 # ============================================================
@@ -111,7 +111,8 @@ def importar_pista_controller(
 ):
 
     ruta_archivo = None
-    ruta_portada = None
+    portada_datos = None
+    portada_tipo = None
 
     nombre_archivo = archivo.filename or "archivo_audio"
 
@@ -162,10 +163,11 @@ def importar_pista_controller(
 
         portada_embebida = metadata_audio.get("portada_embebida")
         if portada_embebida:
-            ruta_portada = guardar_portada_embebida(
-                portada_embebida["datos"],
-                portada_embebida["extension"]
-            )
+            contenido = portada_embebida["datos"]
+            tipo = tipo_mime_por_extension(portada_embebida["extension"])
+            if tipo and contenido and len(contenido) <= settings.MAX_COVER_SIZE_MB * 1024 * 1024:
+                portada_datos = contenido
+                portada_tipo = tipo
 
         # PREPARAR DATOS PARA REGISTRO
 
@@ -183,7 +185,8 @@ def importar_pista_controller(
             datos_pista,
             id_usuario,
             ruta_archivo,
-            ruta_portada
+            portada_datos,
+            portada_tipo
         )
 
         return {
@@ -203,14 +206,6 @@ def importar_pista_controller(
             except Exception:
                 pass
 
-        if ruta_portada:
-
-            try:
-                eliminar_archivo(ruta_portada)
-
-            except Exception:
-                pass
-
         raise
 
     except ValueError as error:
@@ -219,14 +214,6 @@ def importar_pista_controller(
 
             try:
                 eliminar_archivo(ruta_archivo)
-
-            except Exception:
-                pass
-
-        if ruta_portada:
-
-            try:
-                eliminar_archivo(ruta_portada)
 
             except Exception:
                 pass
@@ -243,14 +230,6 @@ def importar_pista_controller(
 
             try:
                 eliminar_archivo(ruta_archivo)
-
-            except Exception:
-                pass
-
-        if ruta_portada:
-
-            try:
-                eliminar_archivo(ruta_portada)
 
             except Exception:
                 pass
@@ -305,14 +284,6 @@ def eliminar_pista_controller(
                 pass
 
         # ELIMINAR PORTADA SI EXISTE
-
-        if ruta_portada:
-
-            try:
-                eliminar_archivo(ruta_portada)
-
-            except Exception:
-                pass
 
         return {
             "mensaje": "Pista eliminada correctamente"

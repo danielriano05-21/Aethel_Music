@@ -59,6 +59,7 @@ class UsuarioResponse(BaseModel):
     correo: EmailStr
     estado_usuario: str
     ruta_foto_perfil: Optional[str] = None
+    foto_perfil_tipo: Optional[str] = None
 
     model_config = ConfigDict(
         from_attributes=True

@@ -97,14 +97,14 @@ function Perfil() {
                 let profile = await api.profile();
 
                 // Migra la foto local de una sesión anterior si todavía no existe en el servidor.
-                if (!profile.ruta_foto_perfil && cachedUser.foto?.startsWith("data:image/")) {
+                if (!profile.foto_perfil_tipo && !profile.ruta_foto_perfil && cachedUser.foto?.startsWith("data:image/")) {
                     const imageBlob = await (await fetch(cachedUser.foto)).blob();
                     const extension = imageBlob.type.split("/")[1] || "png";
                     await api.updateProfilePhoto(new File([imageBlob], `avatar.${extension}`, { type: imageBlob.type }));
                     profile = await api.profile();
                 }
 
-                const photoUrl = profile.ruta_foto_perfil ? await loadProfilePhotoUrl() : "";
+                const photoUrl = profile.foto_perfil_tipo || profile.ruta_foto_perfil ? await loadProfilePhotoUrl() : "";
                 if (!active) {
                     if (photoUrl) URL.revokeObjectURL(photoUrl);
                     return;
@@ -158,6 +158,7 @@ function Perfil() {
             delete savedUser.foto;
             delete savedUser.foto_perfil;
             savedUser.ruta_foto_perfil = savedPhoto.ruta_foto_perfil;
+            savedUser.foto_perfil_tipo = savedPhoto.foto_perfil_tipo;
             localStorage.setItem(STORAGE_KEYS.usuario, JSON.stringify(savedUser));
 
             if (previousPhoto.startsWith("blob:")) URL.revokeObjectURL(previousPhoto);

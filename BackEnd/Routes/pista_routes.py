@@ -2,7 +2,7 @@ import mimetypes
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from mutagen import File as MutagenFile
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,7 @@ from Core.dependencies import get_current_user
 from Core.config import settings
 
 from Services.pista_service import extraer_portada_embebida
-from Utils.file_manager import guardar_portada_embebida, eliminar_archivo
+from Utils.image_storage import tipo_mime_por_extension
 
 from Controllers.pista_controller import (
     obtener_pistas_usuario_controller,
@@ -59,53 +59,53 @@ def obtener_portada_pista(
     usuario_actual=Depends(get_current_user)
 ):
     pista = obtener_pista_controller(db, id_pista, usuario_actual.id_usuario)
-    if not pista.ruta_portada:
-        ruta_audio = Path(pista.ruta_archivo).resolve()
-        try:
-            ruta_audio.relative_to(Path(settings.MUSIC_DIR).resolve())
-        except ValueError:
-            raise HTTPException(status_code=404, detail="La pista no está disponible")
-        if not ruta_audio.is_file():
-            raise HTTPException(status_code=404, detail="La pista no está disponible")
+    if pista.portada_datos and pista.portada_tipo:
+        return Response(content=pista.portada_datos, media_type=pista.portada_tipo)
 
-        ruta_guardada = None
+    # Upgrade a reachable legacy file on its first read.
+    if pista.ruta_portada:
+        ruta_legacy = Path(pista.ruta_portada).resolve()
         try:
-            archivo_audio = MutagenFile(str(ruta_audio))
-            portada = extraer_portada_embebida(archivo_audio) if archivo_audio else None
-            if not portada:
-                raise HTTPException(status_code=404, detail="La pista no tiene portada")
-            ruta_guardada = guardar_portada_embebida(portada["datos"], portada["extension"])
-            if not ruta_guardada:
-                raise HTTPException(status_code=404, detail="La portada no está disponible")
-            pista.ruta_portada = ruta_guardada
-            db.commit()
-        except HTTPException:
+            ruta_legacy.relative_to(Path(settings.COVERS_DIR).resolve())
+            if ruta_legacy.is_file():
+                contenido = ruta_legacy.read_bytes()
+                tipo = mimetypes.guess_type(ruta_legacy.name)[0] or "application/octet-stream"
+                if contenido and len(contenido) <= settings.MAX_COVER_SIZE_MB * 1024 * 1024:
+                    pista.portada_datos = contenido
+                    pista.portada_tipo = tipo
+                    db.commit()
+                    return Response(content=contenido, media_type=tipo)
+        except (ValueError, OSError):
             db.rollback()
-            if ruta_guardada:
-                try:
-                    eliminar_archivo(ruta_guardada)
-                except Exception:
-                    pass
-            raise
-        except Exception:
-            db.rollback()
-            if ruta_guardada:
-                try:
-                    eliminar_archivo(ruta_guardada)
-                except Exception:
-                    pass
-            raise HTTPException(status_code=404, detail="La portada no está disponible")
 
-    ruta = Path(pista.ruta_portada).resolve()
+    # Older tracks can recover their embedded cover from the audio file.
+    ruta_audio = Path(pista.ruta_archivo).resolve()
     try:
-        ruta.relative_to(Path(settings.COVERS_DIR).resolve())
+        ruta_audio.relative_to(Path(settings.MUSIC_DIR).resolve())
     except ValueError:
-        raise HTTPException(status_code=404, detail="La portada no está disponible")
-    if not ruta.is_file():
-        raise HTTPException(status_code=404, detail="La portada no está disponible")
+        raise HTTPException(status_code=404, detail="La pista no está disponible")
+    if not ruta_audio.is_file():
+        raise HTTPException(status_code=404, detail="La pista no está disponible")
 
-    media_type = mimetypes.guess_type(ruta.name)[0] or "application/octet-stream"
-    return FileResponse(ruta, media_type=media_type)
+    try:
+        archivo_audio = MutagenFile(str(ruta_audio))
+        portada = extraer_portada_embebida(archivo_audio) if archivo_audio else None
+        if not portada:
+            raise HTTPException(status_code=404, detail="La pista no tiene portada")
+        contenido = portada["datos"]
+        tipo = tipo_mime_por_extension(portada["extension"])
+        if not tipo or not contenido or len(contenido) > settings.MAX_COVER_SIZE_MB * 1024 * 1024:
+            raise HTTPException(status_code=404, detail="La portada no está disponible")
+        pista.portada_datos = contenido
+        pista.portada_tipo = tipo
+        db.commit()
+        return Response(content=contenido, media_type=tipo)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as error:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="La portada no está disponible") from error
 
 
 # ============================================================

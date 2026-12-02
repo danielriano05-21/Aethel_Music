@@ -35,6 +35,10 @@ CREATE TABLE IF NOT EXISTS usuario (
 
     ruta_foto_perfil TEXT,
 
+    foto_perfil_datos BYTEA,
+
+    foto_perfil_tipo VARCHAR(80),
+
     estado_usuario VARCHAR(20)
         NOT NULL DEFAULT 'activo',
 
@@ -60,6 +64,9 @@ CREATE TABLE IF NOT EXISTS usuario (
         CHECK (rol_usuario IN ('usuario', 'administrador'))
 );
 
+
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS foto_perfil_datos BYTEA;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS foto_perfil_tipo VARCHAR(80);
 
 -- ============================================================
 -- 4. CONFIGURACION
@@ -117,6 +124,10 @@ CREATE TABLE IF NOT EXISTS pista (
 
     ruta_portada TEXT,
 
+    portada_datos BYTEA,
+
+    portada_tipo VARCHAR(80),
+
     formato VARCHAR(20) NOT NULL,
 
     fecha_carga TIMESTAMPTZ
@@ -143,6 +154,9 @@ CREATE TABLE IF NOT EXISTS pista (
         CHECK (TRIM(formato) <> '')
 );
 
+
+ALTER TABLE pista ADD COLUMN IF NOT EXISTS portada_datos BYTEA;
+ALTER TABLE pista ADD COLUMN IF NOT EXISTS portada_tipo VARCHAR(80);
 
 -- ============================================================
 -- 6. PLAYLIST
